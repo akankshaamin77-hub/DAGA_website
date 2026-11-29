@@ -37,7 +37,7 @@ if (loginForm) {
 
         } catch (error) {
             console.error("Login error:", error);
-            alert("Cannot connect to the server. Please start the Flask backend.");
+            alert("Unable to reach the DAGA server. Please try again in a moment.");
         }
     });
 }
