@@ -1,1 +1,5 @@
-Flask\nFlask-Cors\nmysql-connector-python\ngunicorn\n
+
+Flask
+Flask-Cors
+mysql-connector-python
+gunicorn
