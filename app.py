@@ -2,6 +2,7 @@
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 import mysql.connector
+import certifi
 from mysql.connector import Error, IntegrityError
 from werkzeug.security import generate_password_hash, check_password_hash
 import os
@@ -26,13 +27,18 @@ def get_db_connection():
             print("DB_PASSWORD environment variable is missing.")
             return None
 
+        # TiDB Cloud public endpoints require TLS. Use certifi's trusted
+        # CA bundle and verify both the certificate and server hostname.
         connection = mysql.connector.connect(
             host=db_host,
             user=db_user,
             password=db_password,
             database=db_name,
             port=db_port,
-            connection_timeout=10
+            connection_timeout=10,
+            ssl_ca=os.environ.get("DB_SSL_CA") or certifi.where(),
+            ssl_verify_cert=True,
+            ssl_verify_identity=True
         )
 
         return connection
