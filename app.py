@@ -246,26 +246,21 @@ def register_business():
 
     data = request.get_json(silent=True) or {}
 
-    name = data.get("name")
-    email = data.get("email")
+    name = str(data.get("name", "")).strip()
+    email = str(data.get("email", "")).strip().lower()
     password = data.get("password")
     phone = data.get("phone")
-    business_name = data.get("business_name")
+    business_name = str(data.get("business_name", "")).strip()
+    category = data.get("category")
+    location = data.get("location")
+    description = data.get("description")
 
-    if not all([name, email, password]):
+    if not name or not email or not password or not business_name:
         return jsonify({
-            "message": "Name, email and password are required"
+            "message": "Name, email, password and business name are required"
         }), 400
 
-    name = str(name).strip()
-    email = str(email).strip().lower()
-
-    if not name or not email or not isinstance(password, str):
-        return jsonify({
-            "message": "Invalid registration details"
-        }), 400
-
-    if len(password) < 8:
+    if not isinstance(password, str) or len(password) < 8:
         return jsonify({
             "message": "Password must contain at least 8 characters"
         }), 400
@@ -273,9 +268,7 @@ def register_business():
     connection = get_db_connection()
 
     if connection is None:
-        return jsonify({
-            "message": "Database connection failed"
-        }), 500
+        return jsonify({"message": "Database connection failed"}), 500
 
     cursor = None
 
@@ -284,20 +277,15 @@ def register_business():
 
         hashed_password = generate_password_hash(password)
 
-        cursor.execute(
-            """
+        cursor.execute("""
             INSERT INTO business_owners
-            (name, email, password, phone, business_name)
-            VALUES (%s, %s, %s, %s, %s)
-            """,
-            (
-                name,
-                email,
-                hashed_password,
-                phone,
-                business_name
-            )
-        )
+            (name, email, password, phone, business_name,
+             category, location, description)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+        """, (
+            name, email, hashed_password, phone, business_name,
+            category, location, description
+        ))
 
         connection.commit()
 
@@ -307,7 +295,6 @@ def register_business():
 
     except IntegrityError:
         connection.rollback()
-
         return jsonify({
             "message": "This email is already registered"
         }), 409
@@ -315,7 +302,6 @@ def register_business():
     except Error as e:
         connection.rollback()
         print("Business registration error:", e)
-
         return jsonify({
             "message": "Business registration failed"
         }), 500
@@ -323,8 +309,8 @@ def register_business():
     finally:
         if cursor:
             cursor.close()
-
         connection.close()
+
 
 
 # ==========================================
